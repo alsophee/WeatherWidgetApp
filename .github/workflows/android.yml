@@ -24,7 +24,8 @@ jobs:
         uses: android-actions/setup-android@v3
 
       - name: Set up Gradle
-        uses: actions/gradle@v3
+        uses: gradle/actions@v4
+
 
       - name: Build Debug APK
         run: gradle assembleDebug --stacktrace
