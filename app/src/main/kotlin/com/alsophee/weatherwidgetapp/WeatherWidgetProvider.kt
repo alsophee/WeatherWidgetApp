@@ -5,11 +5,7 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.Context
 import android.content.Intent
-import android.graphics.Color
-import android.view.Gravity
-import android.widget.LinearLayout
 import android.widget.RemoteViews
-import android.widget.TextView
 
 class WeatherWidgetProvider : AppWidgetProvider() {
 
@@ -29,8 +25,11 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             appWidgetManager: AppWidgetManager,
             appWidgetId: Int
         ) {
+            val prefs = context.getSharedPreferences("weather_prefs", Context.MODE_PRIVATE)
+            val cityName = prefs.getString("selected_city", "صرمان") ?: "صرمان"
+
             val views = RemoteViews(context.packageName, R.layout.widget_weather_7day)
-            views.setTextViewText(R.id.tv_city_title, "طرابلس • توقعات 7 أيام")
+            views.setTextViewText(R.id.tv_city_title, "$cityName • 7 أيام")
 
             val refreshIntent = Intent(context, WeatherWidgetProvider::class.java).apply {
                 action = AppWidgetManager.ACTION_APPWIDGET_UPDATE
@@ -53,14 +52,19 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             )
             views.setOnClickPendingIntent(R.id.widget_root, detailsPendingIntent)
 
-            views.removeAllViews(R.id.days_container)
-            val days = listOf("الأحد", "الإثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت")
-            for (day in days) {
-                val colView = RemoteViews(context.packageName, android.R.layout.simple_list_item_1).apply {
-                    setTextViewText(android.R.id.text1, "$day\n--°")
-                    setTextColor(android.R.id.text1, Color.WHITE)
-                }
-                views.addView(R.id.days_container, colView)
+            val dayIds = listOf(
+                R.id.day_1,
+                R.id.day_2,
+                R.id.day_3,
+                R.id.day_4,
+                R.id.day_5,
+                R.id.day_6,
+                R.id.day_7
+            )
+            val dayLabels = listOf("أحد", "إثن", "ثلا", "أرب", "خمي", "جمع", "سبت")
+
+            for (i in dayIds.indices) {
+                views.setTextViewText(dayIds[i], "${dayLabels[i]}\n--")
             }
 
             appWidgetManager.updateAppWidget(appWidgetId, views)
