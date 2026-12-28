@@ -9,6 +9,8 @@ import android.widget.RemoteViews
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
+import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Locale
 
 class WeatherWidgetProvider : AppWidgetProvider() {
@@ -43,7 +45,15 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             R.id.day_7
         )
 
-        private val dayLabels = listOf("أحد", "إثن", "ثلا", "أرب", "خمي", "جمع", "سبت")
+        private val arabicWeekdays = mapOf(
+            Calendar.SUNDAY to "أحد",
+            Calendar.MONDAY to "إثن",
+            Calendar.TUESDAY to "ثلا",
+            Calendar.WEDNESDAY to "أرب",
+            Calendar.THURSDAY to "خمي",
+            Calendar.FRIDAY to "جمع",
+            Calendar.SATURDAY to "سبت"
+        )
 
         fun updateAppWidget(
             context: Context,
@@ -59,7 +69,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
                 applyJsonToViews(initialViews, cachedJson)
             } else {
                 for (i in dayIds.indices) {
-                    initialViews.setTextViewText(dayIds[i], "${dayLabels[i]}\n--\n--\n--")
+                    initialViews.setTextViewText(dayIds[i], "--\n--\n--\n--")
                 }
             }
             appWidgetManager.updateAppWidget(appWidgetId, initialViews)
@@ -69,7 +79,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
                 try {
                     val urlStr = "https://api.open-meteo.com/v1/forecast" +
                         "?latitude=${coords.first}&longitude=${coords.second}" +
-                        "&daily=temperature_2m_max,precipitation_sum,wind_speed_10m_max" +
+                        "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,wind_speed_10m_max" +
                         "&timezone=auto&forecast_days=7"
 
                     val conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
@@ -127,24 +137,51 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         private fun applyJsonToViews(views: RemoteViews, jsonText: String) {
             try {
                 val daily = JSONObject(jsonText).getJSONObject("daily")
-                val temps = daily.getJSONArray("temperature_2m_max")
+                val times = daily.getJSONArray("time")
+                val codes = daily.optJSONArray("weather_code")
+                val maxTemps = daily.getJSONArray("temperature_2m_max")
+                val minTemps = daily.getJSONArray("temperature_2m_min")
                 val precips = daily.getJSONArray("precipitation_sum")
                 val winds = daily.getJSONArray("wind_speed_10m_max")
 
-                val count = minOf(dayIds.size, temps.length())
+                val parser = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+                val count = minOf(dayIds.size, maxTemps.length())
+
                 for (i in 0 until count) {
-                    val temp = temps.optDouble(i, 0.0).toInt()
+                    val dateStr = times.optString(i, "")
+                    val dayLabel = try {
+                        val date = parser.parse(dateStr)
+                        val cal = Calendar.getInstance().apply { time = date!! }
+                        arabicWeekdays[cal.get(Calendar.DAY_OF_WEEK)] ?: "يوم"
+                    } catch (_: Exception) {
+                        "يوم"
+                    }
+
+                    val icon = weatherIcon(codes?.optInt(i, -1) ?: -1)
+                    val maxT = maxTemps.optDouble(i, 0.0).toInt()
+                    val minT = minTemps.optDouble(i, 0.0).toInt()
                     val rain = String.format(Locale.US, "%.1f", precips.optDouble(i, 0.0))
                     val wind = winds.optDouble(i, 0.0).toInt()
 
-                    val cellText = "${dayLabels[i]}\n${temp}°\n${rain}mm\n${wind}km"
+                    val cellText = "$dayLabel $icon\n${maxT}°/${minT}°\n${rain}mm\n${wind}km"
                     views.setTextViewText(dayIds[i], cellText)
                 }
             } catch (_: Exception) {
                 for (i in dayIds.indices) {
-                    views.setTextViewText(dayIds[i], "${dayLabels[i]}\n--\n--\n--")
+                    views.setTextViewText(dayIds[i], "--\n--\n--\n--")
                 }
             }
+        }
+
+        private fun weatherIcon(code: Int): String = when (code) {
+            0 -> "☀️"
+            1, 2 -> "⛅"
+            3 -> "☁️"
+            45, 48 -> "🌫️"
+            51, 53, 55, 61, 63, 65, 80, 81, 82 -> "🌧️"
+            71, 73, 75, 77, 85, 86 -> "❄️"
+            95, 96, 99 -> "⛈️"
+            else -> "•"
         }
     }
 }
