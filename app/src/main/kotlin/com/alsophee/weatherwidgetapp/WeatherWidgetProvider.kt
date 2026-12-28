@@ -6,6 +6,10 @@ import android.appwidget.AppWidgetProvider
 import android.content.Context
 import android.content.Intent
 import android.widget.RemoteViews
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+import java.util.Locale
 
 class WeatherWidgetProvider : AppWidgetProvider() {
 
@@ -20,59 +24,126 @@ class WeatherWidgetProvider : AppWidgetProvider() {
     }
 
     companion object {
+        private val cityCoords = mapOf(
+            "صرمان" to Pair(32.7567, 12.5716),
+            "الزاوية" to Pair(32.7571, 12.7276),
+            "طرابلس" to Pair(32.8872, 13.1913),
+            "بنغازي" to Pair(32.1194, 20.0868),
+            "تونس" to Pair(36.8065, 10.1815),
+            "القاهرة" to Pair(30.0444, 31.2357)
+        )
+
+        private val dayIds = listOf(
+            R.id.day_1,
+            R.id.day_2,
+            R.id.day_3,
+            R.id.day_4,
+            R.id.day_5,
+            R.id.day_6,
+            R.id.day_7
+        )
+
+        private val dayLabels = listOf("أحد", "إثن", "ثلا", "أرب", "خمي", "جمع", "سبت")
+
         fun updateAppWidget(
             context: Context,
             appWidgetManager: AppWidgetManager,
             appWidgetId: Int
         ) {
-            try {
-                val prefs = context.getSharedPreferences("weather_prefs", Context.MODE_PRIVATE)
-                val cityName = prefs.getString("selected_city", "صرمان") ?: "صرمان"
+            val prefs = context.getSharedPreferences("weather_prefs", Context.MODE_PRIVATE)
+            val cityName = prefs.getString("selected_city", "صرمان") ?: "صرمان"
 
-                val views = RemoteViews(context.packageName, R.layout.widget_weather_7day)
-                views.setTextViewText(R.id.tv_city_title, "$cityName • 7 أيام")
-
-                val refreshIntent = Intent(context, WeatherWidgetProvider::class.java).apply {
-                    action = AppWidgetManager.ACTION_APPWIDGET_UPDATE
-                    putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, intArrayOf(appWidgetId))
-                }
-                val refreshPendingIntent = PendingIntent.getBroadcast(
-                    context,
-                    appWidgetId,
-                    refreshIntent,
-                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-                )
-                views.setOnClickPendingIntent(R.id.btn_refresh, refreshPendingIntent)
-
-                val detailsIntent = Intent(context, CityDetailsActivity::class.java)
-                val detailsPendingIntent = PendingIntent.getActivity(
-                    context,
-                    appWidgetId + 1000,
-                    detailsIntent,
-                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-                )
-                views.setOnClickPendingIntent(R.id.widget_root, detailsPendingIntent)
-
-                val dayIds = listOf(
-                    R.id.day_1,
-                    R.id.day_2,
-                    R.id.day_3,
-                    R.id.day_4,
-                    R.id.day_5,
-                    R.id.day_6,
-                    R.id.day_7
-                )
-                val dayLabels = listOf("أحد", "إثن", "ثلا", "أرب", "خمي", "جمع", "سبت")
-
+            val cachedJson = prefs.getString("cache_$cityName", null)
+            val initialViews = buildBaseViews(context, appWidgetId, cityName)
+            if (!cachedJson.isNullOrBlank()) {
+                applyJsonToViews(initialViews, cachedJson)
+            } else {
                 for (i in dayIds.indices) {
-                    views.setTextViewText(dayIds[i], "${dayLabels[i]}\n--")
+                    initialViews.setTextViewText(dayIds[i], "${dayLabels[i]}\n--\n--\n--")
                 }
+            }
+            appWidgetManager.updateAppWidget(appWidgetId, initialViews)
 
-                appWidgetManager.updateAppWidget(appWidgetId, views)
+            val coords = cityCoords[cityName] ?: Pair(32.7567, 12.5716)
+            Thread {
+                try {
+                    val urlStr = "https://api.open-meteo.com/v1/forecast" +
+                        "?latitude=${coords.first}&longitude=${coords.second}" +
+                        "&daily=temperature_2m_max,precipitation_sum,wind_speed_10m_max" +
+                        "&timezone=auto&forecast_days=7"
+
+                    val conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
+                        connectTimeout = 8000
+                        readTimeout = 8000
+                        requestMethod = "GET"
+                    }
+
+                    if (conn.responseCode == HttpURLConnection.HTTP_OK) {
+                        val responseText = conn.inputStream.bufferedReader().use { it.readText() }
+                        prefs.edit().putString("cache_$cityName", responseText).apply()
+
+                        val updatedViews = buildBaseViews(context, appWidgetId, cityName)
+                        applyJsonToViews(updatedViews, responseText)
+                        appWidgetManager.updateAppWidget(appWidgetId, updatedViews)
+                    }
+                    conn.disconnect()
+                } catch (_: Exception) {
+                }
+            }.start()
+        }
+
+        private fun buildBaseViews(
+            context: Context,
+            appWidgetId: Int,
+            cityName: String
+        ): RemoteViews {
+            val views = RemoteViews(context.packageName, R.layout.widget_weather_7day)
+            views.setTextViewText(R.id.tv_city_title, "$cityName • 7 أيام")
+
+            val refreshIntent = Intent(context, WeatherWidgetProvider::class.java).apply {
+                action = AppWidgetManager.ACTION_APPWIDGET_UPDATE
+                putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, intArrayOf(appWidgetId))
+            }
+            val refreshPendingIntent = PendingIntent.getBroadcast(
+                context,
+                appWidgetId,
+                refreshIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            views.setOnClickPendingIntent(R.id.btn_refresh, refreshPendingIntent)
+
+            val detailsIntent = Intent(context, CityDetailsActivity::class.java)
+            val detailsPendingIntent = PendingIntent.getActivity(
+                context,
+                appWidgetId + 1000,
+                detailsIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            views.setOnClickPendingIntent(R.id.widget_root, detailsPendingIntent)
+
+            return views
+        }
+
+        private fun applyJsonToViews(views: RemoteViews, jsonText: String) {
+            try {
+                val daily = JSONObject(jsonText).getJSONObject("daily")
+                val temps = daily.getJSONArray("temperature_2m_max")
+                val precips = daily.getJSONArray("precipitation_sum")
+                val winds = daily.getJSONArray("wind_speed_10m_max")
+
+                val count = minOf(dayIds.size, temps.length())
+                for (i in 0 until count) {
+                    val temp = temps.optDouble(i, 0.0).toInt()
+                    val rain = String.format(Locale.US, "%.1f", precips.optDouble(i, 0.0))
+                    val wind = winds.optDouble(i, 0.0).toInt()
+
+                    val cellText = "${dayLabels[i]}\n${temp}°\n${rain}mm\n${wind}km"
+                    views.setTextViewText(dayIds[i], cellText)
+                }
             } catch (_: Exception) {
-                val fallback = RemoteViews(context.packageName, R.layout.widget_weather_7day)
-                fallback.setTextViewText(R.id.tv_city_title, "صرمان • تعذر التحديث")
-                appWidgetManager.updateAppWidget(appWidgetId, fallback)
+                for (i in dayIds.indices) {
+                    views.setTextViewText(dayIds[i], "${dayLabels[i]}\n--\n--\n--")
+                }
             }
         }
     }
