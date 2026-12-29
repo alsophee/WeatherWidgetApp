@@ -5,6 +5,8 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.Context
 import android.content.Intent
+import android.os.Bundle
+import android.util.TypedValue
 import android.widget.RemoteViews
 import org.json.JSONObject
 import java.net.HttpURLConnection
@@ -23,6 +25,16 @@ class WeatherWidgetProvider : AppWidgetProvider() {
         for (appWidgetId in appWidgetIds) {
             updateAppWidget(context, appWidgetManager, appWidgetId)
         }
+    }
+
+    override fun onAppWidgetOptionsChanged(
+        context: Context,
+        appWidgetManager: AppWidgetManager,
+        appWidgetId: Int,
+        newOptions: Bundle
+    ) {
+        super.onAppWidgetOptionsChanged(context, appWidgetManager, appWidgetId, newOptions)
+        updateAppWidget(context, appWidgetManager, appWidgetId)
     }
 
     companion object {
@@ -64,7 +76,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
             val cityName = prefs.getString("selected_city", "صرمان") ?: "صرمان"
 
             val cachedJson = prefs.getString("cache_$cityName", null)
-            val initialViews = buildBaseViews(context, appWidgetId, cityName)
+            val initialViews = buildBaseViews(context, appWidgetManager, appWidgetId, cityName)
             if (!cachedJson.isNullOrBlank()) {
                 applyJsonToViews(initialViews, cachedJson)
             } else {
@@ -92,7 +104,7 @@ class WeatherWidgetProvider : AppWidgetProvider() {
                         val responseText = conn.inputStream.bufferedReader().use { it.readText() }
                         prefs.edit().putString("cache_$cityName", responseText).apply()
 
-                        val updatedViews = buildBaseViews(context, appWidgetId, cityName)
+                        val updatedViews = buildBaseViews(context, appWidgetManager, appWidgetId, cityName)
                         applyJsonToViews(updatedViews, responseText)
                         appWidgetManager.updateAppWidget(appWidgetId, updatedViews)
                     }
@@ -104,11 +116,28 @@ class WeatherWidgetProvider : AppWidgetProvider() {
 
         private fun buildBaseViews(
             context: Context,
+            appWidgetManager: AppWidgetManager,
             appWidgetId: Int,
             cityName: String
         ): RemoteViews {
             val views = RemoteViews(context.packageName, R.layout.widget_weather_7day)
             views.setTextViewText(R.id.tv_city_title, "$cityName • 7 أيام")
+
+            val options = appWidgetManager.getAppWidgetOptions(appWidgetId)
+            val minHeight = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 110)
+            val minWidth = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250)
+
+            val cellSize = when {
+                minHeight >= 220 && minWidth >= 340 -> 16f
+                minHeight >= 160 && minWidth >= 300 -> 14f
+                else -> 12f
+            }
+            val titleSize = cellSize + 4f
+
+            views.setTextViewTextSize(R.id.tv_city_title, TypedValue.COMPLEX_UNIT_SP, titleSize)
+            for (id in dayIds) {
+                views.setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_SP, cellSize)
+            }
 
             val refreshIntent = Intent(context, WeatherWidgetProvider::class.java).apply {
                 action = AppWidgetManager.ACTION_APPWIDGET_UPDATE
