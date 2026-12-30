@@ -124,7 +124,7 @@
                 android:shadowRadius="4"
                 android:text="--\n--\n--"
                 android:textColor="#FFFFFF"
-                android:textSize="10.5sp" />
+                android:textSize="11sp" />
         </LinearLayout>
 
         <!-- اليوم 2 -->
@@ -176,7 +176,7 @@
                 android:shadowRadius="4"
                 android:text="--\n--\n--"
                 android:textColor="#FFFFFF"
-                android:textSize="10.5sp" />
+                android:textSize="11sp" />
         </LinearLayout>
 
         <!-- اليوم 3 -->
@@ -228,7 +228,7 @@
                 android:shadowRadius="4"
                 android:text="--\n--\n--"
                 android:textColor="#FFFFFF"
-                android:textSize="10.5sp" />
+                android:textSize="11sp" />
         </LinearLayout>
 
         <!-- اليوم 4 -->
@@ -280,7 +280,7 @@
                 android:shadowRadius="4"
                 android:text="--\n--\n--"
                 android:textColor="#FFFFFF"
-                android:textSize="10.5sp" />
+                android:textSize="11sp" />
         </LinearLayout>
     </LinearLayout>
 
