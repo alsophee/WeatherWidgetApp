@@ -3,12 +3,12 @@
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@android:color/white"
+    android:background="@drawable/bg_weather_sunny"
     android:layoutDirection="rtl"
     android:orientation="vertical"
     android:padding="12dp">
 
-    <!-- الشريط العلوي: زر التحديث + اسم المدينة -->
+    <!-- الشريط العلوي: زر التحديث + اسم المدينة + أزرار التنقل -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -34,13 +34,33 @@
             android:ellipsize="end"
             android:gravity="end"
             android:maxLines="1"
-            android:text="صرمان • 7 أيام"
-            android:textColor="#111827"
+            android:text="صرمان • أيام 1–3"
+            android:textColor="#FFFFFF"
             android:textSize="16sp"
             android:textStyle="bold" />
+
+        <ImageButton
+            android:id="@+id/btn_prev"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:background="@android:color/transparent"
+            android:contentDescription="السابق"
+            android:padding="6dp"
+            android:scaleType="centerInside"
+            android:src="@android:drawable/ic_media_previous" />
+
+        <ImageButton
+            android:id="@+id/btn_next"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:background="@android:color/transparent"
+            android:contentDescription="التالي"
+            android:padding="6dp"
+            android:scaleType="centerInside"
+            android:src="@android:drawable/ic_media_next" />
     </LinearLayout>
 
-    <!-- صف الأيام السبعة بتوزيع أفقي متساوٍ -->
+    <!-- 3 بطاقات للأيام بتوزيع أفقي متساوٍ -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
@@ -48,96 +68,71 @@
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
-        <TextView
-            android:id="@+id/day_1"
+        <LinearLayout
+            android:id="@+id/card_1"
             android:layout_width="0dp"
             android:layout_height="match_parent"
+            android:layout_marginEnd="4dp"
             android:layout_weight="1"
+            android:background="#660F172A"
             android:gravity="center"
-            android:lineSpacingExtra="4dp"
-            android:maxLines="5"
-            android:paddingHorizontal="2dp"
-            android:text="--\n--\n--\n--"
-            android:textColor="#1F2937"
-            android:textSize="12sp" />
+            android:orientation="vertical"
+            android:padding="6dp">
 
-        <TextView
-            android:id="@+id/day_2"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:lineSpacingExtra="4dp"
-            android:maxLines="5"
-            android:paddingHorizontal="2dp"
-            android:text="--\n--\n--\n--"
-            android:textColor="#1F2937"
-            android:textSize="12sp" />
+            <TextView
+                android:id="@+id/day_1"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:lineSpacingExtra="4dp"
+                android:text="--\n--\n--\n--"
+                android:textColor="#FFFFFF"
+                android:textSize="12sp" />
+        </LinearLayout>
 
-        <TextView
-            android:id="@+id/day_3"
+        <LinearLayout
+            android:id="@+id/card_2"
             android:layout_width="0dp"
             android:layout_height="match_parent"
+            android:layout_marginHorizontal="4dp"
             android:layout_weight="1"
+            android:background="#660F172A"
             android:gravity="center"
-            android:lineSpacingExtra="4dp"
-            android:maxLines="5"
-            android:paddingHorizontal="2dp"
-            android:text="--\n--\n--\n--"
-            android:textColor="#1F2937"
-            android:textSize="12sp" />
+            android:orientation="vertical"
+            android:padding="6dp">
 
-        <TextView
-            android:id="@+id/day_4"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:lineSpacingExtra="4dp"
-            android:maxLines="5"
-            android:paddingHorizontal="2dp"
-            android:text="--\n--\n--\n--"
-            android:textColor="#1F2937"
-            android:textSize="12sp" />
+            <TextView
+                android:id="@+id/day_2"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:lineSpacingExtra="4dp"
+                android:text="--\n--\n--\n--"
+                android:textColor="#FFFFFF"
+                android:textSize="12sp" />
+        </LinearLayout>
 
-        <TextView
-            android:id="@+id/day_5"
+        <LinearLayout
+            android:id="@+id/card_3"
             android:layout_width="0dp"
             android:layout_height="match_parent"
+            android:layout_marginStart="4dp"
             android:layout_weight="1"
+            android:background="#660F172A"
             android:gravity="center"
-            android:lineSpacingExtra="4dp"
-            android:maxLines="5"
-            android:paddingHorizontal="2dp"
-            android:text="--\n--\n--\n--"
-            android:textColor="#1F2937"
-            android:textSize="12sp" />
+            android:orientation="vertical"
+            android:padding="6dp">
 
-        <TextView
-            android:id="@+id/day_6"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:lineSpacingExtra="4dp"
-            android:maxLines="5"
-            android:paddingHorizontal="2dp"
-            android:text="--\n--\n--\n--"
-            android:textColor="#1F2937"
-            android:textSize="12sp" />
-
-        <TextView
-            android:id="@+id/day_7"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:lineSpacingExtra="4dp"
-            android:maxLines="5"
-            android:paddingHorizontal="2dp"
-            android:text="--\n--\n--\n--"
-            android:textColor="#1F2937"
-            android:textSize="12sp" />
+            <TextView
+                android:id="@+id/day_3"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:lineSpacingExtra="4dp"
+                android:text="--\n--\n--\n--"
+                android:textColor="#FFFFFF"
+                android:textSize="12sp" />
+        </LinearLayout>
     </LinearLayout>
 
 </LinearLayout>
